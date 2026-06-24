@@ -1,37 +1,57 @@
 #ifndef DRIVER_H
 #define DRIVER_H
 
+/* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "tim.h"
-extern u16 period;
-void SPWMsetPhaseVoltage(V_Component2 Ipark_Input,float angle_el);
-void SVPWMsetPhaseVoltage(V_Component2 Ipark_Input,float angle_el); 
-void velocityopenloop(float target_velocity,V_Component2 Ipark_Input);
-void torquecloseloop(V_Component2 Ipark_Input,float angle_filter);
-void anglecloseloop1(float angle_close,float angle_filter);
-void anglecloseloop2(float angle_filter);
-float velocity_solve(float angle,float Time_velo);
+#include <stdint.h>
+
+/* å…¨å±€å˜é‡å£°æ˜ --------------------------------------------------------------*/
+extern uint16_t period;
+
+/* å‡½æ•°å£°æ˜ ------------------------------------------------------------------*/
+
+/* ç”µå‹è¾“å‡º */
+void SPWMsetPhaseVoltage(V_Component2 Ipark_Input, float angle_el);
+void SVPWMsetPhaseVoltage(V_Component2 Ipark_Input, float angle_el);
+
+/* å¼€ç¯æ§åˆ¶ */
+void velocityopenloop(float target_velocity, V_Component2 Ipark_Input);
+
+/* é—­ç¯æ§åˆ¶ */
+void torquecloseloop(V_Component2 Ipark_Input, float angle_filter);
 void velocitycloseloop(float angle_filter);
 void velocitycloseloop2(float angle_filter);
-void motor_init(void);
-void PID_velocity_closeSet();
-void PID_anglecloseloopSet();
-void PID_current_closeSet();
-void DFOC_alignSensor();
-float electricalAngle(float shaft_angle,u8 pole_pairs);
-float LowPassFilter_Operator1(float x,float time);
-float velocity_solve1(float angle,float Time_velo);
-void calibrateOffsets();
-//extern float velocity_close;  //ËÙ¶È»·Éè¶¨Öµ
-//extern float angle_close;  //Î»ÖÃ»·Éè¶¨Öµ
-//extern u8 DFOC_alignSensor_flag; //Ğ£×¼Íê³É±êÖ¾
-//±àÂëÆ÷ËÙ¶È¼ÆËãÏà¹Ø±äÁ¿
-#define SPEED_BUFFER_SIZE   200 // ËÙ¶È»·ËÙ¶ÈÆ½¾ù²ÎÊıÈİÁ¿55
-#define SPEED_BUFFER_SIZE1   1000   // ËÙ¶ÈÆ½¾ù²ÎÊıÈİÁ¿250
-#define CURRENTINIT  0 //³õÊ¼»¯ÔË·ÅµçÑ¹
-#define ENCODERINIT  1 //³õÊ¼»¯µç½Ç¶È
-#define HUAN  2 //¿ØÖÆ»·
+void anglecloseloop1(float angle_close, float angle_filter);
+void anglecloseloop2(float angle_filter);
 
-//extern float h_angle, hRot_Speed,Rot_Speed;
+/* é€Ÿåº¦è®¡ç®— */
+float velocity_solve(float angle, float Time_velo);
+float velocity_solve1(float angle, float Time_velo);
+
+/* PIDè®¡ç®— */
+void PID_velocity_closeSet(void);
+void PID_current_closeSet(void);
+void PID_anglecloseloopSet(void);
+
+/* åˆå§‹åŒ–ä¸æ ¡å‡† */
+void motor_init(void);
+void DFOC_alignSensor(void);
+void calibrateOffsets(void);
+
+/* å·¥å…·å‡½æ•° */
+float electricalAngle(float shaft_angle, uint8_t pole_pairs);
+float LowPassFilter_Operator1(float x, float time);
+
+/* å®å®šä¹‰ --------------------------------------------------------------------*/
+
+/* é€Ÿåº¦æ»‘åŠ¨æ»¤æ³¢çª—å£å¤§å° */
+#define SPEED_BUFFER_SIZE   200   /* é€Ÿåº¦ç¯é€Ÿåº¦æ»‘åŠ¨æ»¤æ³¢çª—å£ */
+#define SPEED_BUFFER_SIZE1  1000  /* é€Ÿåº¦å¹³æ»‘æ»¤æ³¢çª—å£ */
+
+/* æ§åˆ¶çŠ¶æ€æœºçŠ¶æ€ */
+#define CURRENTINIT  0  /* åˆå§‹çŠ¶æ€ï¼šè¿æ”¾åç½®ç”µå‹æ ¡å‡† */
+#define ENCODERINIT  1  /* ç¼–ç å™¨è§’åº¦æ ¡å‡† */
+#define HUAN         2  /* é—­ç¯æ§åˆ¶è¿è¡ŒçŠ¶æ€ */
 
 #endif

@@ -3,174 +3,194 @@
 #include "stm32f4xx_hal_uart.h"
 #include "usart.h"
 #include <stdio.h>
-u8 bSector;
-u8 str[50];
-#define _constrain(amt,low,high) (amt<low ? low : (amt>high ? high :amt))
-// Çó³ö×î´óÊı
-int findMax(int num1, int num2, int num3) {
-  int max = num1;
 
-  if (num2 > max) {
-    max = num2;
-  }
+/* ==========================================================================
+ * å…¨å±€å˜é‡
+ * ========================================================================== */
+uint8_t bSector;        /* å½“å‰æ‰‡åŒºå·ï¼ˆ1~6ï¼‰ */
+uint8_t str[50];        /* è°ƒè¯•ä¸²å£å‘é€ç¼“å†²åŒº */
 
-  if (num3 > max) {
-    max = num3;
-  }
+/* ==========================================================================
+ * é™å¹…å®
+ * ========================================================================== */
+#define _constrain(amt, low, high)  ((amt) < (low) ? (low) : ((amt) > (high) ? (high) : (amt)))
 
-  return max;
+/* ==========================================================================
+ * æŸ¥æ‰¾ä¸‰ä¸ªæ•°ä¸­çš„æœ€å¤§å€¼
+ * ========================================================================== */
+int findMax(int num1, int num2, int num3)
+{
+    int max = num1;
+    if (num2 > max) max = num2;
+    if (num3 > max) max = num3;
+    return max;
 }
 
-//´«Èë·´park±ä»»ºóµÄÖµ
-void SVPWM_3ShuntCalcDutyCycles (V_Component2 Stat_Volt_Input)
+/* ==========================================================================
+ * SVPWMå ç©ºæ¯”è®¡ç®—
+ * @param Stat_Volt_Input  é™æ­¢åæ ‡ç³»ç”µå‹çŸ¢é‡ï¼ˆV_alpha, V_betaï¼‰
+ * @note  è¾“å…¥ä¸ºIparkå˜æ¢åçš„V_alpha/V_betaï¼Œè¾“å‡ºä¸ºä¸‰ç›¸æ¯”è¾ƒå€¼
+ * ========================================================================== */
+void SVPWM_3ShuntCalcDutyCycles(V_Component2 Stat_Volt_Input)
 {
-   float U1, U2, U3, wUAlpha, wUBeta,Ts=2*PWM_PERIOD,KK;  //TsÎªsvpwmÖÜÆÚ
-   float  Ta, Tb, Tc;
-    
-   wUAlpha = Stat_Volt_Input.V_Component1 * SQRT_3 ;
-   wUBeta = -(Stat_Volt_Input.V_Component2 * 1.f);
+    float U1, U2, U3;
+    float wUAlpha, wUBeta;
+    float Ts = 2.0f * PWM_PERIOD;   /* SVPWMå‘¨æœŸï¼ˆè®¡æ•°å€¼ï¼‰ */
+    float KK;                       /* å¢ç›Šç³»æ•° */
+    float Ta, Tb, Tc;
+    float T1, T2, T3, T4, T5, T6, T7;
 
-   U1 = wUBeta;
-   U2 = (wUAlpha - wUBeta)*0.5f;
-   U3 = -(wUAlpha + wUBeta)*0.5f;
-   
-  // Sector calculation from wX, wY, wZ
-   if (U3>0)
-   {
-      if (U2>0)
-      {
-        bSector = SECTOR_5;
-      }
-      else // wZ >= 0
-        if (U1<=0)
+    /* 1. è®¡ç®—U1/U2/U3ï¼ˆç”¨äºæ‰‡åŒºåˆ¤æ–­ï¼‰ */
+    wUAlpha = Stat_Volt_Input.V_Component1 * SQRT_3;
+    wUBeta  = -Stat_Volt_Input.V_Component2;
+
+    U1 = wUBeta;
+    U2 = (wUAlpha - wUBeta) * 0.5f;
+    U3 = -(wUAlpha + wUBeta) * 0.5f;
+
+    /* 2. æ‰‡åŒºåˆ¤æ–­ */
+    if (U3 > 0.0f)
+    {
+        if (U2 > 0.0f)
         {
-          bSector = SECTOR_4;
+            bSector = SECTOR_5;
         }
-        else // wX > 0
+        else
         {
-          bSector = SECTOR_3;
+            if (U1 <= 0.0f)
+                bSector = SECTOR_4;
+            else
+                bSector = SECTOR_3;
         }
-   }
-   else // wY > 0
-   {
-     if (U2<=0)
-     {
-       bSector = SECTOR_2;
-     }
-     else // wZ < 0
-       if (U1<=0)
-       {  
-         bSector = SECTOR_6;
-       }
-       else // wX > 0
-       {
-         bSector = SECTOR_1;
-       }
     }
-  KK=(SQRT_3*Ts)/voltage_power_supply;
-		float T1,T2,T3,T4,T5,T6,T7;
-  switch(bSector)
-  {  
-    case SECTOR_1:
-			T4=KK*U2;
-		  T6=KK*U1;
-		  T7=(Ts-T6-T4)*0.5f;
-		  if((T4+T6)>Ts) //³¬³öÖÜÆÚ´¦Àí £¨ÒòÎªUrefÖµ¿ÉÄÜ³¬³öSQRT_3*Udc/3£©
-			{
-				T4=(T4*Ts)/(T4+T6);
-				T6=(T6*Ts)/(T4+T6);
-			}
-			Ta = T4+T6+T7;
-		  Tb = T6+T7;
-			Tc = T7;
-			break;
-    case SECTOR_2:
-			T2=(-1.f)*KK*U2;
-		  T6=(-1.f)*KK*U3;
-		  T7=(Ts-T2-T6)*0.5f;
-		  if((T2+T6)>Ts) //³¬³öÖÜÆÚ´¦Àí
-			{
-				T2=(T2*Ts)/(T2+T6);
-				T6=(T6*Ts)/(T2+T6);
-			}
-			Ta = T6+T7;
-		  Tb = T2+T6+T7;
-			Tc = T7;
-      break;
+    else
+    {
+        if (U2 <= 0.0f)
+        {
+            bSector = SECTOR_2;
+        }
+        else
+        {
+            if (U1 <= 0.0f)
+                bSector = SECTOR_6;
+            else
+                bSector = SECTOR_1;
+        }
+    }
 
-    case SECTOR_3:
-			T2=KK*U1;
-		  T3=KK*U3;
-		  T7=(Ts-T2-T3)*0.5f;
-		  if((T2+T3)>Ts) //³¬³öÖÜÆÚ´¦Àí
-			{
-				T2=(T2*Ts)/(T2+T3);
-				T3=(T3*Ts)/(T2+T3);
-			}
-			Ta = T7;
-		  Tb = T2+T3+T7;
-			Tc = T3+T7;
-		  break;
-    
-    case SECTOR_4:
-			T1=(-1.f)*KK*U1;
-		  T3=(-1.f)*KK*U2;
-		  T7=(Ts-T1-T3)*0.5f;
-		  if((T1+T3)>Ts) //³¬³öÖÜÆÚ´¦Àí
-			{
-				T1=(T1*Ts)/(T1+T3);
-				T3=(T3*Ts)/(T1+T3);
-			}
-			Ta = T7;
-		  Tb = T3+T7;
-			Tc = T1+T3+T7;
-      break;  
-    
-    case SECTOR_5:
-			T1=KK*U3;
-		  T5=KK*U2;
-		  T7=(Ts-T1-T5)*0.5f;
-		  if((T1+T5)>Ts) //³¬³öÖÜÆÚ´¦Àí
-			{
-				T1=(T1*Ts)/(T1+T5);
-				T5=(T5*Ts)/(T1+T5);
-			}
-			Ta = T5+T7;
-		  Tb = T7;
-			Tc = T1+T5+T7;
-		  break;
-                
-    case SECTOR_6:
-			T4=(-1.f)*KK*U3;
-		  T5=(-1.f)*KK*U1;
-		  T7=(Ts-T4-T5)*0.5f;
-		  if((T4+T5)>Ts) //³¬³öÖÜÆÚ´¦Àí
-			{
-				T4=(T4*Ts)/(T4+T5);
-				T5=(T5*Ts)/(T4+T5);
-			}
-			Ta = T4+T5+T7;
-		  Tb = T7;
-			Tc = T5+T7;
-      break;
-    default:
-		  break;
-   }
-	Ta=roundf(Ta*0.5f);
-	Tb=roundf(Tb*0.5f);
-	Tc=roundf(Tc*0.5f);
-    Ta=_constrain(Ta,0,PWM_PERIOD-100);  //ÏŞÖÆÉÏÇÅ±ÛÕ¼¿Õ±È×î´óÖµ
-    Tb=_constrain(Tb,0,PWM_PERIOD-100);
-    Tc=_constrain(Tc,0,PWM_PERIOD-100);
-	//sprintf(str,":%.0f,%.0f,%.0f\r\n",Ta,Tb,Tc);
-	//HAL_UART_Transmit_DMA(&huart1,str,sizeof(str));
-	 
-  /* Load compare registers values */ 
-	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1,(u32)(PWM_PERIOD-Ta));
-	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2,(u32)(PWM_PERIOD-Tb));
-	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3,(u32)(PWM_PERIOD-Tc));
-//     int T1_CH4=0;
-//	T1_CH4=findMax((u32)Ta, (u32)Tb,(u32)Tc);
-//   __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_4,4800);
+    /* 3. å¢ç›Šç³»æ•° */
+    KK = (SQRT_3 * Ts) / voltage_power_supply;
 
+    /* 4. æ ¹æ®æ‰‡åŒºè®¡ç®—çŸ¢é‡ä½œç”¨æ—¶é—´ */
+    switch (bSector)
+    {
+        case SECTOR_1:
+            T4 = KK * U2;
+            T6 = KK * U1;
+            if ((T4 + T6) > Ts)   /* è¿‡è°ƒåˆ¶å¤„ç† */
+            {
+                T4 = (T4 * Ts) / (T4 + T6);
+                T6 = (T6 * Ts) / (T4 + T6);
+            }
+            T7 = (Ts - T6 - T4) * 0.5f;
+            Ta = T4 + T6 + T7;
+            Tb = T6 + T7;
+            Tc = T7;
+            break;
+
+        case SECTOR_2:
+            T2 = -KK * U2;
+            T6 = -KK * U3;
+            if ((T2 + T6) > Ts)
+            {
+                T2 = (T2 * Ts) / (T2 + T6);
+                T6 = (T6 * Ts) / (T2 + T6);
+            }
+            T7 = (Ts - T2 - T6) * 0.5f;
+            Ta = T6 + T7;
+            Tb = T2 + T6 + T7;
+            Tc = T7;
+            break;
+
+        case SECTOR_3:
+            T2 = KK * U1;
+            T3 = KK * U3;
+            if ((T2 + T3) > Ts)
+            {
+                T2 = (T2 * Ts) / (T2 + T3);
+                T3 = (T3 * Ts) / (T2 + T3);
+            }
+            T7 = (Ts - T2 - T3) * 0.5f;
+            Ta = T7;
+            Tb = T2 + T3 + T7;
+            Tc = T3 + T7;
+            break;
+
+        case SECTOR_4:
+            T1 = -KK * U1;
+            T3 = -KK * U2;
+            if ((T1 + T3) > Ts)
+            {
+                T1 = (T1 * Ts) / (T1 + T3);
+                T3 = (T3 * Ts) / (T1 + T3);
+            }
+            T7 = (Ts - T1 - T3) * 0.5f;
+            Ta = T7;
+            Tb = T3 + T7;
+            Tc = T1 + T3 + T7;
+            break;
+
+        case SECTOR_5:
+            T1 = KK * U3;
+            T5 = KK * U2;
+            if ((T1 + T5) > Ts)
+            {
+                T1 = (T1 * Ts) / (T1 + T5);
+                T5 = (T5 * Ts) / (T1 + T5);
+            }
+            T7 = (Ts - T1 - T5) * 0.5f;
+            Ta = T5 + T7;
+            Tb = T7;
+            Tc = T1 + T5 + T7;
+            break;
+
+        case SECTOR_6:
+            T4 = -KK * U3;
+            T5 = -KK * U1;
+            if ((T4 + T5) > Ts)
+            {
+                T4 = (T4 * Ts) / (T4 + T5);
+                T5 = (T5 * Ts) / (T4 + T5);
+            }
+            T7 = (Ts - T4 - T5) * 0.5f;
+            Ta = T4 + T5 + T7;
+            Tb = T7;
+            Tc = T5 + T7;
+            break;
+
+        default:
+            break;
+    }
+
+    /* 5. å››èˆäº”å…¥å¹¶é™å¹… */
+    Ta = roundf(Ta * 0.5f);
+    Tb = roundf(Tb * 0.5f);
+    Tc = roundf(Tc * 0.5f);
+
+    Ta = _constrain(Ta, 0.0f, PWM_PERIOD - 100);
+    Tb = _constrain(Tb, 0.0f, PWM_PERIOD - 100);
+    Tc = _constrain(Tc, 0.0f, PWM_PERIOD - 100);
+
+    /* è°ƒè¯•ä¸²å£è¾“å‡ºï¼ˆå¯é€‰ï¼‰ */
+    // sprintf((char*)str, ":%.0f,%.0f,%.0f\r\n", Ta, Tb, Tc);
+    // HAL_UART_Transmit_DMA(&huart1, str, sizeof(str));
+
+    /* 6. å†™å…¥PWMæ¯”è¾ƒå¯„å­˜å™¨ï¼ˆé«˜ç”µå¹³æœ‰æ•ˆï¼Œè¾“å‡ºå ç©ºæ¯” = 1 - Ta/Tsï¼‰ */
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, (uint32_t)(PWM_PERIOD - Ta));
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, (uint32_t)(PWM_PERIOD - Tb));
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3, (uint32_t)(PWM_PERIOD - Tc));
+
+    /* å¯é€‰ï¼šCH4è¾“å‡ºæœ€å¤§å ç©ºæ¯”ç”¨äºè§¦å‘ADCé‡‡æ · */
+    // int T1_CH4 = findMax((uint32_t)Ta, (uint32_t)Tb, (uint32_t)Tc);
+    // __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_4, 4800);
 }

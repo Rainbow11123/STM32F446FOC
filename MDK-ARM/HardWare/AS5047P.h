@@ -1,32 +1,41 @@
 #ifndef AS5047P_H
 #define AS5047P_H
+
+/* Includes ------------------------------------------------------------------*/
 #include "main.h"
-float AS5047P_GetAngle(void); 
-u16 AS5047_read(u16 add);
+#include <stdint.h>     /* 标准整数类型定义 */
+
+/* 函数声明 ------------------------------------------------------------------*/
 void AS5047P_Init(void);
-// AS5047p ��ַ
-//NOP����ȡ NOP �Ĵ����൱�� AS5047P �� nop���޲�����ָ�
-//ERRFL�������־�Ĵ�������������żУ�������Ч�������֡����
-//PROG�����ڶ� OTP �洢�����б�̣����ο��������ò����������ˡ�
-//DIAAGC���ų�ǿ�ȱ�־��CORDIC �������AGC���ƣ�Ҳ�ò�����
-//MAG��CORDIC ������Ϣ���ò�����
-//ANGLEUNC��û�ж�̬�Ƕ������ĽǶ���Ϣ��
-//ANGLECOM�����ж�̬�Ƕ������ĽǶ���Ϣ������ȡת�ӽǶȣ�����Ҫ���������κμĴ������ڱ�֤ʱ�������ǰ���£�ֻ����һ���Ĵ�����ֵ�͹��ˡ���ȡ��Ҫ�� PARD����żУ�飬�������ת��Ϊʵ�ʵ�ת�ӽǶȣ�
+uint16_t AS5047_read(uint16_t add);
+float AS5047P_GetAngle(void);
 
-#define NOP 0x0000
-#define ERRFL 0x0001
-#define PROG 0x0003
-#define DIAAGC 0x3FFC
-#define MAG 0x3FFD
-#define ANGLEUNC 0x3FFE
-#define ANGLECOM 0x3FFF
-#define AS5407P_CS_L HAL_GPIO_WritePin(GPIOC, GPIO_PIN_4 , GPIO_PIN_RESET)  //0
-#define AS5407P_CS_H HAL_GPIO_WritePin(GPIOC, GPIO_PIN_4 , GPIO_PIN_SET) //1
-#define ZPOSM 0x0016
-#define ZPOSL 0x0017
-#define SETTINGS1 0x0018
-#define SETTINGS2 0x0019
+/* ==========================================================================
+ * AS5047P 寄存器地址定义
+ * ========================================================================== */
+#define NOP         0x0000  /* NOP寄存器：无操作指令，用于读取数据 */
+#define ERRFL       0x0001  /* 错误标志寄存器：奇偶校验错误、无效帧等 */
+#define PROG        0x0003  /* OTP编程寄存器：OTP存储编程（本驱动未使用） */
+#define DIAAGC      0x3FFC  /* 诊断/AGC寄存器：磁场强度标志、AGC值（本驱动未使用） */
+#define MAG         0x3FFD  /* 幅值寄存器：CORDIC幅值信息（本驱动未使用） */
+#define ANGLEUNC    0x3FFE  /* 未补偿角度寄存器：无动态角度补偿的角度信息 */
+#define ANGLECOM    0x3FFF  /* 补偿角度寄存器：含动态角度补偿的转子角度（推荐使用） */
 
-#define AS5047P_RESOLUTION 16384.0f //14bit Resolution 
+/* 其他寄存器（未使用） */
+#define ZPOSM       0x0016  /* 零位位置高字节寄存器 */
+#define ZPOSL       0x0017  /* 零位位置低字节寄存器 */
+#define SETTINGS1   0x0018  /* 配置寄存器1 */
+#define SETTINGS2   0x0019  /* 配置寄存器2 */
 
-#endif
+/* ==========================================================================
+ * SPI片选控制宏
+ * ========================================================================== */
+#define AS5407P_CS_L()  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_4, GPIO_PIN_RESET)  /* 片选拉低（开始通信） */
+#define AS5407P_CS_H()  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_4, GPIO_PIN_SET)    /* 片选拉高（结束通信） */
+
+/* ==========================================================================
+ * 分辨率定义
+ * ========================================================================== */
+#define AS5047P_RESOLUTION  16384.0f   /* 14位分辨率（2^14 = 16384） */
+
+#endif /* AS5047P_H */

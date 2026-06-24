@@ -1,59 +1,97 @@
 #include "foc.h"
 #include "GetPhaseCurrent.h"
-#define _1_SQRT3 0.5773502f
-#define _2_SQRT3 1.1547005f
-float zero_electric_angle,voltage_power_supply=12.f;
-float hRot_current;
-float _normalizeAngle(float angle){
-  float a = fmodf(angle, 2*M_PI);   //È¡ÓàÔËËã¿ÉÒÔÓÃÓÚ¹éÒ»»¯£¬ÁĞ³öÌØÊâÖµÀı×ÓËã±ãÖª
-  return a >= 0 ? a : (a + 2*M_PI);
-  //ÈıÄ¿ÔËËã·û¡£¸ñÊ½£ºcondition ? expr1 : expr2
-  //ÆäÖĞ£¬condition ÊÇÒªÇóÖµµÄÌõ¼ş±í´ïÊ½£¬Èç¹ûÌõ¼ş³ÉÁ¢£¬Ôò·µ»Ø expr1 µÄÖµ£¬·ñÔò·µ»Ø expr2 µÄÖµ¡£
-  //¿ÉÒÔ½«ÈıÄ¿ÔËËã·ûÊÓÎª if-else Óï¾äµÄ¼ò»¯ĞÎÊ½¡£
-  //fmod º¯ÊıµÄÓàÊıµÄ·ûºÅÓë³ıÊıÏàÍ¬¡£Òò´Ë£¬µ± angle µÄÖµÎª¸ºÊıÊ±£¬ÓàÊıµÄ·ûºÅ½«Óë _2M_PI µÄ·ûºÅÏà·´¡£
-  //Ò²¾ÍÊÇËµ£¬Èç¹û angle µÄÖµĞ¡ÓÚ 0 ÇÒ _2M_PI µÄÖµÎªÕıÊı£¬Ôò fmod(angle, _2M_PI) µÄÓàÊı½«Îª¸ºÊı¡£
-  //ÀıÈç£¬µ± angle µÄÖµÎª -M_PI/2£¬_2M_PI µÄÖµÎª 2M_PI Ê±£¬fmod(angle, _2M_PI) ½«·µ»ØÒ»¸ö¸ºÊı¡£
-  //ÔÚÕâÖÖÇé¿öÏÂ£¬¿ÉÒÔÍ¨¹ı½«¸ºÊıµÄÓàÊı¼ÓÉÏ _2M_PI À´½«½Ç¶È¹éÒ»»¯µ½ [0, 2M_PI] µÄ·¶Î§ÄÚ£¬ÒÔÈ·±£½Ç¶ÈµÄÖµÊ¼ÖÕÎªÕıÊı¡£
-}
-//float tmp=0;  //µ÷ÊÔ
-V_Component2 Ipark (V_Component2 Ipark_Input,float angle_el)   //angle_elÎªidºÍIalphaµÄ¼Ğ½Ç   iq
+#include <math.h>
+#include <stdint.h>
+
+#define _1_SQRT3  0.5773502f
+#define _2_SQRT3  1.1547005f
+
+/* å…¨å±€å˜é‡ ------------------------------------------------------------------*/
+float zero_electric_angle;          /* é›¶ä½ç”µè§’åº¦åç§» */
+float voltage_power_supply = 12.0f; /* ç”µæºç”µå‹ï¼ˆVï¼‰ */
+float hRot_current;                 /* ç”µæµç¯åé¦ˆå€¼ï¼ˆIqï¼‰ */
+
+/* ==========================================================================
+ * è§’åº¦å½’ä¸€åŒ–ï¼šå°†ä»»æ„è§’åº¦å½’ä¸€åŒ–åˆ° [0, 2*PI) åŒºé—´
+ * ========================================================================== */
+float _normalizeAngle(float angle)
 {
-	// ÅÁ¿ËÄæ±ä»»
-	V_Component2 Ipark_Output;
-	
-	angle_el = _normalizeAngle(angle_el - zero_electric_angle);
-	//Ialpha=id*cosi-iq*shii
-  Ipark_Output.V_Component1 = Ipark_Input.V_Component2*cosf(angle_el) -Ipark_Input.V_Component1*sinf(angle_el);
-	//tmp=Ipark_Output.V_Component1;
-	//Ibeta=iq*cosi+id*shii
-  Ipark_Output.V_Component2 =  Ipark_Input.V_Component1*cosf(angle_el)+ Ipark_Input.V_Component2*sinf(angle_el);
-	//tmp=Ipark_Output.V_Component2;
-	return Ipark_Output;
-	
+    float a = fmodf(angle, 2.0f * M_PI);
+    return (a >= 0.0f) ? a : (a + 2.0f * M_PI);
 }
-V_Component3 Iclerk (V_Component2 Iclerk_Input)
+
+/* ==========================================================================
+ * Parkå˜æ¢ï¼šé™æ­¢åæ ‡ç³» â†’ æ—‹è½¬åæ ‡ç³»
+ *   Input:  Ipark_Input.V_Component1 = Idï¼ˆç»™å®šï¼‰
+ *           Ipark_Input.V_Component2 = Iqï¼ˆç»™å®šï¼‰
+ *           angle_el = ç”µè§’åº¦
+ *   Output: V_Component1 = I_alpha
+ *           V_Component2 = I_beta
+ * ========================================================================== */
+V_Component2 Ipark(V_Component2 Ipark_Input, float angle_el)
 {
-  // ¿ËÀ­¿ËÄæ±ä»»
-	V_Component3 Iclerk_Output;
-  Iclerk_Output.V_Component1 = Iclerk_Input.V_Component1 + voltage_power_supply*0.5f;
-	//tmp=Iclerk_Output.V_Component1;
-  Iclerk_Output.V_Component2 = (SQRT_3*Iclerk_Input.V_Component2-Iclerk_Input.V_Component1)*0.5f + voltage_power_supply*0.5f;
-  //tmp=Iclerk_Output.V_Component2;
-	Iclerk_Output.V_Component3 = (-Iclerk_Input.V_Component1-SQRT_3*Iclerk_Input.V_Component2)*0.5f + voltage_power_supply*0.5f;
-	//tmp=Iclerk_Output.V_Component3;
-	return Iclerk_Output;
+    V_Component2 Ipark_Output;
+
+    /* è¡¥å¿é›¶ä½åç§» */
+    angle_el = _normalizeAngle(angle_el - zero_electric_angle);
+
+    /* Parkå˜æ¢å…¬å¼ï¼š
+       I_alpha = Iq*cos(Î¸) - Id*sin(Î¸)
+       I_beta  = Iq*sin(Î¸) + Id*cos(Î¸) */
+    Ipark_Output.V_Component1 = Ipark_Input.V_Component2 * cosf(angle_el)
+                              - Ipark_Input.V_Component1 * sinf(angle_el);
+
+    Ipark_Output.V_Component2 = Ipark_Input.V_Component1 * cosf(angle_el)
+                              + Ipark_Input.V_Component2 * sinf(angle_el);
+
+    return Ipark_Output;
 }
-//Í¨¹ıIa,Ib,Ic¼ÆËãIq,Id(Ä¿Ç°½öÊä³öIq)
+
+/* ==========================================================================
+ * é€†Clarkå˜æ¢ï¼šä¸¤ç›¸é™æ­¢åæ ‡ç³» â†’ ä¸‰ç›¸ç”µå‹
+ *   Input:  Iclerk_Input.V_Component1 = I_alpha
+ *           Iclerk_Input.V_Component2 = I_beta
+ *   Output: V_Component1 = Ua
+ *           V_Component2 = Ub
+ *           V_Component3 = Uc
+ * ========================================================================== */
+V_Component3 Iclerk(V_Component2 Iclerk_Input)
+{
+    V_Component3 Iclerk_Output;
+
+    /* é€†Clarkå˜æ¢å…¬å¼ï¼š
+       Ua = I_alpha + Vdc/2
+       Ub = (âˆš3*I_beta - I_alpha)/2 + Vdc/2
+       Uc = (-I_alpha - âˆš3*I_beta)/2 + Vdc/2 */
+    Iclerk_Output.V_Component1 = Iclerk_Input.V_Component1 + voltage_power_supply * 0.5f;
+
+    Iclerk_Output.V_Component2 = (SQRT_3 * Iclerk_Input.V_Component2
+                                - Iclerk_Input.V_Component1) * 0.5f
+                                + voltage_power_supply * 0.5f;
+
+    Iclerk_Output.V_Component3 = (-Iclerk_Input.V_Component1
+                                - SQRT_3 * Iclerk_Input.V_Component2) * 0.5f
+                                + voltage_power_supply * 0.5f;
+
+    return Iclerk_Output;
+}
+
+/* ==========================================================================
+ * è®¡ç®—ç”µæµç¯åé¦ˆå€¼ Iq
+ *   é€šè¿‡ Iaã€Ibã€Ic è®¡ç®—æ—‹è½¬åæ ‡ç³»ä¸‹çš„ Iq ç”µæµ
+ * ========================================================================== */
 void cal_Iq_Id(float angle_el)
 {
-  angle_el = _normalizeAngle(angle_el - zero_electric_angle);  //Çóµç½Ç¶È
-  float I_alpha=current_x.I_Component1;
-  //float I_beta = _1_SQRT3 * current_x.I_Component1 + _2_SQRT3 * current_x.I_Component2;
-  float I_beta = _1_SQRT3 * (current_x.I_Component2-current_x.I_Component3);
+    /* è¡¥å¿é›¶ä½åç§» */
+    angle_el = _normalizeAngle(angle_el - zero_electric_angle);
 
-  float ct = cosf(angle_el);
-  float st = sinf(angle_el);
-  //float I_d = I_alpha * ct + I_beta * st;
-  hRot_current = I_beta * ct - I_alpha * st;
+    /* Clarkå˜æ¢ï¼šä¸‰ç›¸ â†’ ä¸¤ç›¸é™æ­¢åæ ‡ç³» */
+    float I_alpha = current_x.I_Component1;
+    float I_beta = _1_SQRT3 * (current_x.I_Component2 - current_x.I_Component3);
 
+    /* Parkå˜æ¢ï¼šä¸¤ç›¸é™æ­¢ â†’ ä¸¤ç›¸æ—‹è½¬ï¼ˆä»…è®¡ç®—Iqï¼‰ */
+    float ct = cosf(angle_el);
+    float st = sinf(angle_el);
+
+    hRot_current = I_beta * ct - I_alpha * st;
 }

@@ -1,37 +1,59 @@
 #ifndef __RGB_H__
 #define __RGB_H__
- 
+
+/* Includes ------------------------------------------------------------------*/
 #include "main.h"
- 
-/*ÕâÀïÊÇÉÏÎÄ¼ÆËãËùµÃCCRµÄºê¶¨Òå*/
-#define CODE_1       (77)       //1Âë¶¨Ê±Æ÷¼ÆÊı´ÎÊı
-#define CODE_0       (33)       //0Âë¶¨Ê±Æ÷¼ÆÊı´ÎÊı
- 
-/*½¨Á¢Ò»¸ö¶¨Òåµ¥¸öLEDÈıÔ­É«Öµ´óĞ¡µÄ½á¹¹Ìå*/
+
+/* ==========================================================================
+ * WS2812æ—¶åºå®å®šä¹‰ï¼ˆPWMæ¯”è¾ƒå€¼ï¼‰
+ * @note  åŸºäºTIM5_CH2çš„PWMå‘¨æœŸï¼ŒCODE_1å’ŒCODE_0å¯¹åº”ä¸åŒçš„å ç©ºæ¯”
+ *        éœ€æ ¹æ®æ—¶é’Ÿé¢‘ç‡è°ƒæ•´è¿™äº›å€¼ä»¥åŒ¹é…WS2812æ—¶åºè¦æ±‚
+ * ========================================================================== */
+#define CODE_1  77    /* 1ç çš„PWMæ¯”è¾ƒå€¼ï¼ˆçº¦T0Hï¼‰ */
+#define CODE_0  33    /* 0ç çš„PWMæ¯”è¾ƒå€¼ï¼ˆçº¦T0Lï¼‰ */
+
+/* ==========================================================================
+ * RGBé¢œè‰²ç»“æ„ä½“
+ * ========================================================================== */
 typedef struct
 {
-	uint8_t R;
-	uint8_t G;
-	uint8_t B;
-}RGB_Color_TypeDef;
- 
-#define Pixel_NUM 1  //LEDÊıÁ¿ºê¶¨Òå£¬ÕâÀïÎÒÊ¹ÓÃÒ»¸öLED£¬£¨µ¥´ÊpixelÎªÏñËØµÄÒâË¼£©
- 
-void RGB_SetColor(uint8_t LedId,RGB_Color_TypeDef Color);//¸øÒ»¸öLED×°ÔØ24¸öÑÕÉ«Êı¾İÂë£¨0ÂëºÍ1Âë£©
-void Reset_Load(void); //¸Ãº¯ÊıÓÃÓÚ½«Êı×é×îºó24¸öÊı¾İ±äÎª0£¬´ú±íRESET_code
-void RGB_SendArray(void);          //·¢ËÍ×îÖÕÊı×é
-void RGB_control(uint16_t Pixel_Len,const RGB_Color_TypeDef col,float brightness); //¹¦ÄÜ£ºÏÔÊ¾ÑÕÉ«£¬µ÷½ÚÁÁ¶È
+    uint8_t R;   /* çº¢è‰²åˆ†é‡ï¼ˆ0~255ï¼‰ */
+    uint8_t G;   /* ç»¿è‰²åˆ†é‡ï¼ˆ0~255ï¼‰ */
+    uint8_t B;   /* è“è‰²åˆ†é‡ï¼ˆ0~255ï¼‰ */
+} RGB_Color_TypeDef;
 
+/* ==========================================================================
+ * LEDæ•°é‡å®šä¹‰
+ * ========================================================================== */
+#define Pixel_NUM  1   /* WS2812ç¯ç æ•°é‡ */
 
-extern const RGB_Color_TypeDef RED;   //ÏÔÊ¾ºìÉ«RGBÊı¾İ
-extern const RGB_Color_TypeDef GREEN;
-extern const RGB_Color_TypeDef BLUE;
-extern const RGB_Color_TypeDef SKY;
-extern const RGB_Color_TypeDef MAGENTA;
-extern const RGB_Color_TypeDef YELLOW;
-extern const RGB_Color_TypeDef OEANGE;
-extern const RGB_Color_TypeDef BLACK;
-extern const RGB_Color_TypeDef WHITE;
- 
- 
+/* ==========================================================================
+ * é¢„å®šä¹‰é¢œè‰²å¸¸é‡ï¼ˆå£°æ˜ï¼Œå®šä¹‰åœ¨.cæ–‡ä»¶ä¸­ï¼‰
+ * ========================================================================== */
+extern const RGB_Color_TypeDef RED;      /* çº¢è‰² */
+extern const RGB_Color_TypeDef GREEN;    /* ç»¿è‰² */
+extern const RGB_Color_TypeDef BLUE;     /* è“è‰² */
+extern const RGB_Color_TypeDef SKY;      /* å¤©è“è‰² */
+extern const RGB_Color_TypeDef MAGENTA;  /* å“çº¢è‰² */
+extern const RGB_Color_TypeDef YELLOW;   /* é»„è‰² */
+extern const RGB_Color_TypeDef OEANGE;   /* æ©™è‰² */
+extern const RGB_Color_TypeDef BLACK;    /* é»‘è‰² */
+extern const RGB_Color_TypeDef WHITE;    /* ç™½è‰² */
+
+/* ==========================================================================
+ * å‡½æ•°å£°æ˜
+ * ========================================================================== */
+
+/* è®¾ç½®å•ä¸ªLEDçš„é¢œè‰²ï¼ˆå°†RGBè½¬æ¢ä¸ºPWMåºåˆ—ï¼‰ */
+void RGB_SetColor(uint8_t LedId, RGB_Color_TypeDef Color);
+
+/* åŠ è½½Resetä¿¡å·ï¼ˆ24ä¸ª0ç ï¼‰ */
+void Reset_Load(void);
+
+/* é€šè¿‡DMAå‘é€åƒç´ æ•°æ®åˆ°WS2812 */
+void RGB_SendArray(void);
+
+/* RGBç¯æ§åˆ¶ï¼šæ‰¹é‡ç‚¹äº®å¹¶è®¾ç½®äº®åº¦ */
+void RGB_control(uint16_t Pixel_Len, const RGB_Color_TypeDef col, float brightness);
+
 #endif

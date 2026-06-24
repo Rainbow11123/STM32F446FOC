@@ -1,16 +1,26 @@
 #ifndef MOTOR_PID_H_
 #define MOTOR_PID_H_
 
-struct PIDController{
-	float P; //±ÈÀıÔöÒæ(P»·ÔöÒæ)
-	float I; //»ı·ÖÔöÒæ£¨I»·ÔöÒæ£©
-	float D; //Î¢·ÖÔöÒæ£¨D»·ÔöÒæ£©
-	float output_ramp;
-	float limit;
-    float error_prev; //!< ×îºóµÄ¸ú×ÙÎó²îÖµ
-    float output_prev;  //!< ×îºóÒ»¸ö pid Êä³öÖµ
-    float integral_prev; //!< ×îºóÒ»¸ö»ı·Ö·ÖÁ¿Öµ
-	  float time; //!<Ê±¼äÏµÊı
+/* ==========================================================================
+ * PIDæ§åˆ¶å™¨ç»“æ„ä½“
+ * ========================================================================== */
+struct PIDController {
+    float P;              /* æ¯”ä¾‹å¢ç›Šï¼ˆPç³»æ•°ï¼‰ */
+    float I;              /* ç§¯åˆ†å¢ç›Šï¼ˆIç³»æ•°ï¼‰ */
+    float D;              /* å¾®åˆ†å¢ç›Šï¼ˆDç³»æ•°ï¼‰ */
+    float output_ramp;    /* è¾“å‡ºå˜åŒ–ç‡é™åˆ¶ï¼ˆå•ä½ï¼š/ç§’ï¼‰ï¼Œ0è¡¨ç¤ºç¦ç”¨ */
+    float limit;          /* è¾“å‡ºé™å¹…ï¼ˆç»å¯¹å€¼ï¼‰ */
+    float error_prev;     /* ä¸Šä¸€æ¬¡è¯¯å·®å€¼ */
+    float output_prev;    /* ä¸Šä¸€æ¬¡è¾“å‡ºå€¼ */
+    float integral_prev;  /* ä¸Šä¸€æ¬¡ç§¯åˆ†ç´¯åŠ å€¼ */
+    float time;           /* æ§åˆ¶å‘¨æœŸï¼ˆç§’ï¼‰ */
 };
-float PID_operator(float error, struct PIDController* pid);
-#endif /* INC_PID_H_ */
+
+/* ==========================================================================
+ * å‡½æ•°å£°æ˜
+ * ========================================================================== */
+
+/* PIDæ§åˆ¶å™¨è¿ç®— */
+float PID_operator(float error, struct PIDController *pid);
+
+#endif /* MOTOR_PID_H_ */

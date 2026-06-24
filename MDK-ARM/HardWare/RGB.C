@@ -1,74 +1,93 @@
 #include "RGB.h"
 #include "tim.h"
- 
-/*Some Static Colors------------------------------*/
-const RGB_Color_TypeDef RED      = {50,0,0};   //ÏÔÊ¾ºìÉ«RGBÊı¾İ
-const RGB_Color_TypeDef GREEN    = {0,255,0};
-const RGB_Color_TypeDef BLUE     = {0,0,255};
-const RGB_Color_TypeDef SKY      = {0,255,255};
-const RGB_Color_TypeDef MAGENTA  = {255,0,220};
-const RGB_Color_TypeDef YELLOW   = {127,216,0};
-const RGB_Color_TypeDef OEANGE   = {127,106,0};
-const RGB_Color_TypeDef BLACK    = {0,0,0};
-const RGB_Color_TypeDef WHITE    = {40,40,40};
- 
-/*¶şÎ¬Êı×é´æ·Å×îÖÕPWMÊä³öÊı×é£¬Ã¿Ò»ĞĞ24¸ö
-Êı¾İ´ú±íÒ»¸öLED£¬×îºóÒ»ĞĞ24¸ö0´ú±íRESETÂë*/
-uint32_t Pixel_Buf[Pixel_NUM+1][24];       
- 
-/*
-¹¦ÄÜ£ºÉè¶¨µ¥¸öRGB LEDµÄÑÕÉ«£¬°Ñ½á¹¹ÌåÖĞRGBµÄ24BIT×ª»»Îª0ÂëºÍ1Âë
-²ÎÊı£ºLedIdÎªLEDĞòºÅ£¬Color£º¶¨ÒåµÄÑÕÉ«½á¹¹Ìå
-*/
-void RGB_SetColor(uint8_t LedId,RGB_Color_TypeDef Color)
+
+/* ==========================================================================
+ * é¢„å®šä¹‰é¢œè‰²å¸¸é‡ï¼ˆRGBå€¼èŒƒå›´ 0~255ï¼‰
+ * ========================================================================== */
+const RGB_Color_TypeDef RED     = { 50,   0,   0 };   /* çº¢è‰² */
+const RGB_Color_TypeDef GREEN   = {  0, 255,   0 };   /* ç»¿è‰² */
+const RGB_Color_TypeDef BLUE    = {  0,   0, 255 };   /* è“è‰² */
+const RGB_Color_TypeDef SKY     = {  0, 255, 255 };   /* å¤©è“è‰² */
+const RGB_Color_TypeDef MAGENTA = {255,   0, 220 };   /* å“çº¢è‰² */
+const RGB_Color_TypeDef YELLOW  = {127, 216,   0 };   /* é»„è‰² */
+const RGB_Color_TypeDef OEANGE  = {127, 106,   0 };   /* æ©™è‰² */
+const RGB_Color_TypeDef BLACK   = {  0,   0,   0 };   /* é»‘è‰² */
+const RGB_Color_TypeDef WHITE   = { 40,  40,  40 };   /* ç™½è‰² */
+
+/* ==========================================================================
+ * LEDåƒç´ ç¼“å†²åŒºï¼ˆäºŒç»´æ•°ç»„ï¼š[åƒç´ æ•°+1] Ã— [24ä½æ•°æ®]ï¼‰
+ * å¤šå‡ºä¸€ç»„ç”¨äºå‘é€Resetä¿¡å·ï¼ˆ24ä¸ª0ç ï¼‰
+ * ========================================================================== */
+uint32_t Pixel_Buf[Pixel_NUM + 1][24];
+
+/* ==========================================================================
+ * è®¾ç½®å•ä¸ªLEDçš„é¢œè‰²
+ * @param LedId  LEDç¼–å·ï¼ˆ0 ~ Pixel_NUM-1ï¼‰
+ * @param Color  RGBé¢œè‰²ç»“æ„ä½“
+ * @note  å°†24ä½RGBæ•°æ®è½¬æ¢ä¸ºWS2812çš„0ç /1ç æ—¶åº
+ * ========================================================================== */
+void RGB_SetColor(uint8_t LedId, RGB_Color_TypeDef Color)
 {
-	uint8_t i; 
-	if(LedId > Pixel_NUM)return; //avoid overflow ·ÀÖ¹Ğ´ÈëID´óÓÚLED×ÜÊı
-	
-	for(i=0;i<8;i++) Pixel_Buf[LedId][i]   = ( (Color.R & (1 << (7 -i)))? (CODE_1):CODE_0 );//Êı×éÄ³Ò»ĞĞ0~7×ª»¯´æ·ÅG
-	for(i=8;i<16;i++) Pixel_Buf[LedId][i]  = ( (Color.G & (1 << (15-i)))? (CODE_1):CODE_0 );//Êı×éÄ³Ò»ĞĞ8~15×ª»¯´æ·ÅR
-	for(i=16;i<24;i++) Pixel_Buf[LedId][i] = ( (Color.B & (1 << (23-i)))? (CODE_1):CODE_0 );//Êı×éÄ³Ò»ĞĞ16~23×ª»¯´æ·ÅB
+    uint8_t i;
+
+    if (LedId > Pixel_NUM)
+        return;  /* é˜²æ­¢æ•°ç»„è¶Šç•Œ */
+
+    /* æŒ‰WS2812åè®®ï¼šé«˜ä½å…ˆå‘ï¼Œé¡ºåºä¸º G â†’ R â†’ B */
+    for (i = 0; i < 8; i++)
+        Pixel_Buf[LedId][i] = (Color.R & (1 << (7 - i))) ? CODE_1 : CODE_0;
+
+    for (i = 8; i < 16; i++)
+        Pixel_Buf[LedId][i] = (Color.G & (1 << (15 - i))) ? CODE_1 : CODE_0;
+
+    for (i = 16; i < 24; i++)
+        Pixel_Buf[LedId][i] = (Color.B & (1 << (23 - i))) ? CODE_1 : CODE_0;
 }
- 
-/*
-¹¦ÄÜ£º×îºóÒ»ĞĞ×°ÔÚ24¸ö0£¬Êä³ö24¸öÖÜÆÚÕ¼¿Õ±ÈÎª0µÄPWM²¨£¬×÷Îª×îºóresetÑÓÊ±£¬ÕâÀï×ÜÊ±³¤Îª24*1.2=30us > 24us(ÒªÇó´óÓÚ24us)
-*/
+
+/* ==========================================================================
+ * åŠ è½½Resetä¿¡å·ï¼ˆ24ä¸ª0ç ï¼Œçº¦30usä½ç”µå¹³ï¼‰
+ * @note  WS2812è¦æ±‚RESETæ—¶é—´ > 24usï¼Œ24ä¸ª0ç çº¦30usæ»¡è¶³è¦æ±‚
+ * ========================================================================== */
 void Reset_Load(void)
 {
-	uint8_t i;
-	for(i=0;i<24;i++)
-	{
-		Pixel_Buf[Pixel_NUM][i] = 0;
-	}
+    uint8_t i;
+    for (i = 0; i < 24; i++)
+        Pixel_Buf[Pixel_NUM][i] = 0;
 }
- 
-/*
-¹¦ÄÜ£º·¢ËÍÊı×é
-²ÎÊı£º(&htim1)¶¨Ê±Æ÷1£¬(TIM_CHANNEL_1)Í¨µÀ1£¬((uint32_t *)Pixel_Buf)´ı·¢ËÍÊı×é£¬
-			(Pixel_NUM+1)*24)·¢ËÍ¸öÊı£¬Êı×éĞĞÁĞÏà³Ë
-*/
+
+/* ==========================================================================
+ * é€šè¿‡DMAå‘é€åƒç´ æ•°æ®
+ * @note  ä½¿ç”¨TIM5_CH2çš„PWMè¾“å‡ºæ¨¡å¼ï¼ŒDMAä¼ è¾“å®Œæˆå³å‘é€å®Œæ¯•
+ * ========================================================================== */
 void RGB_SendArray(void)
 {
-	HAL_TIM_PWM_Start_DMA(&htim5, TIM_CHANNEL_2, (uint32_t *)Pixel_Buf,(Pixel_NUM+1)*24);
+    HAL_TIM_PWM_Start_DMA(&htim5, TIM_CHANNEL_2,
+                          (uint32_t *)Pixel_Buf, (Pixel_NUM + 1) * 24);
 }
 
-/*
-¹¦ÄÜ£ºÏÔÊ¾ÑÕÉ«£¬µ÷½ÚÁÁ¶È
-²ÎÊı£ºPixel_LenÎªÏÔÊ¾LED¸öÊı
-*/
-void RGB_control(uint16_t Pixel_Len,const RGB_Color_TypeDef col,float brightness)
+/* ==========================================================================
+ * RGBç¯æ§åˆ¶ä¸»å‡½æ•°
+ * @param Pixel_Len  ç‚¹äº®LEDæ•°é‡ï¼ˆé€šå¸¸ä¸ºPixel_NUMï¼‰
+ * @param col        ç›®æ ‡é¢œè‰²
+ * @param brightness äº®åº¦ç³»æ•°ï¼ˆ0.0 ~ 1.0ï¼‰
+ * @note  ç»Ÿä¸€äº®åº¦è°ƒèŠ‚åå‘é€
+ * ========================================================================== */
+void RGB_control(uint16_t Pixel_Len, const RGB_Color_TypeDef col, float brightness)
 {
-	uint16_t i;
-	RGB_Color_TypeDef col_;
-	col_.R=(uint8_t)(col.R*brightness);
-	col_.G=(uint8_t)(col.G*brightness);
-	col_.B=(uint8_t)(col.B*brightness);
-	
-	for(i=0;i<Pixel_Len;i++)//¸ø¶ÔÓ¦¸öÊıLEDĞ´ÈëºìÉ«
-	{
-		RGB_SetColor(i,col_);
-	}
-	Reset_Load();
-	RGB_SendArray();
-}
+    uint16_t i;
+    RGB_Color_TypeDef col_;
 
+    /* äº®åº¦ç¼©æ”¾ */
+    col_.R = (uint8_t)(col.R * brightness);
+    col_.G = (uint8_t)(col.G * brightness);
+    col_.B = (uint8_t)(col.B * brightness);
+
+    /* é€ä¸ªè®¾ç½®æ¯ä¸ªLED */
+    for (i = 0; i < Pixel_Len; i++)
+    {
+        RGB_SetColor(i, col_);
+    }
+
+    Reset_Load();
+    RGB_SendArray();
+}

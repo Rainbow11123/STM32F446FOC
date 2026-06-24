@@ -1,8 +1,9 @@
-#include"data.h"
-float  hRot_Speed; //���黷����
-float Rot_Speed;//��ƽ���ٶ�
-float h_angle;
-u8 DFOC_alignSensor_flag=0; //У׼��ɱ�־ //1����У׼��
-float velocity_close=70.f;  //�ٶȻ��趨ֵ
-float angle_close=6.0f;  //λ�û��趨ֵ
-float current_close=0.0f;  //�������趨ֵ
+#include "data.h"
+
+float hRot_Speed;                    /* 霍尔速度值 */
+float Rot_Speed;                     /* 滤波平均速度 */
+float h_angle;                       /* 当前角度值（滤波后） */
+uint8_t DFOC_alignSensor_flag = 0;   /* 角度校准完成标志：0-未完成，1-已完成 */
+float velocity_close = 70.0f;        /* 速度环设定值（rad/s） */
+float angle_close = 6.0f;            /* 位置环设定值（rad） */
+float current_close = 0.0f;          /* 电流环设定值（A） */

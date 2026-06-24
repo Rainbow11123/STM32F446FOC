@@ -7,224 +7,338 @@
 #include "AS5047P.h"
 #include "GetPhaseCurrent.h"
 #include "data.h"
-//±àÂëÆ÷ËÙ¶È¼ÆËãÏà¹Ø±äÁ¿
-float hSpeed_Buffer[SPEED_BUFFER_SIZE]; //Êı×é»·±äÁ¿
-float Speed_Buffer[SPEED_BUFFER_SIZE1];//ÇóÆ½¾ùËÙ¶È
-//float hPrevious_angle,h_angle;  //h_angleµ±Ç°½Ç¶È
-static u8 bSpeed_Buffer_Index = 0;
-static u16 Speed_Buffer_Index = 0;
-//float velocity_close=70.f;  //ËÙ¶È»·Éè¶¨Öµ
-//float angle_close=6.0f;  //Î»ÖÃ»·Éè¶¨Öµ
-//float current_close=0.0f;  //µçÁ÷»·Éè¶¨Öµ
-float contorller_Vout=0;  //ËÙ¶È»·pidÊä³öÖµ
-float contorller_Iout=0;  //µçÁ÷»·pidÊä³öÖµ
-float contorller_Aout=0;  //Î»ÖÃ»·pidÊä³öÖµ
-//u8 DFOC_alignSensor_flag=0; //Ğ£×¼Íê³É±êÖ¾ //1´ú±íĞ£×¼Íê
 
+/* ==========================================================================
+ * é€Ÿåº¦è®¡ç®—ç¼“å­˜åŒº
+ * ========================================================================== */
+float hSpeed_Buffer[SPEED_BUFFER_SIZE];    /* é€Ÿåº¦ç¯é€Ÿåº¦æ»‘åŠ¨ç¼“å­˜åŒº */
+float Speed_Buffer[SPEED_BUFFER_SIZE1];    /* æ»¤æ³¢å¹³å‡é€Ÿåº¦æ»‘åŠ¨ç¼“å­˜åŒº */
 
-struct PIDController pid_currcontroller = {.P=2.05,.I=0.2,.D=0.0,.output_ramp=150.0,.limit=6.9282f,.error_prev=0,.output_prev=0,.integral_prev=0,.time=Ts_setcurrent};
-struct PIDController pid_anglcontroller = {.P=40.00,.I=7.5,.D=0.0,.output_ramp=2000.0,.limit=70,.error_prev=0,.output_prev=0,.integral_prev=0,.time=Ts_setangle};
-//pid²ÎÊı  D¸ßÁËÈİÒ×¾²Ö¹Õğ¶¯ µ÷ËÙ¶ÈÉèÖÃÖÜÆÚ±ä»¯ËÙÂÊÒªµ÷
+static uint8_t bSpeed_Buffer_Index = 0;    /* é€Ÿåº¦ç¯ç¼“å­˜åŒºç´¢å¼• */
+static uint16_t Speed_Buffer_Index = 0;    /* æ»¤æ³¢é€Ÿåº¦ç¼“å­˜åŒºç´¢å¼• */
 
+/* ==========================================================================
+ * PIDæ§åˆ¶å™¨è¾“å‡ºå€¼
+ * ========================================================================== */
+float contorller_Vout = 0.0f;   /* é€Ÿåº¦ç¯PIDè¾“å‡ºå€¼ï¼ˆç”¨äºç”µæµç¯ç»™å®šï¼‰ */
+float contorller_Iout = 0.0f;   /* ç”µæµç¯PIDè¾“å‡ºå€¼ */
+float contorller_Aout = 0.0f;   /* ä½ç½®ç¯PIDè¾“å‡ºå€¼ï¼ˆç”¨äºé€Ÿåº¦ç¯ç»™å®šï¼‰ */
 
-//Ê¹ÓÃËÙ¶È±Õ»·
-//struct PIDController pid_velocontroller = {.P=2.35,.I=0.18,.D=0.10,.output_ramp=5.5,.limit=2.5f,.error_prev=0,.output_prev=0,.integral_prev=0,.time=Ts_setvelocity};
-//Ê¹ÓÃÎ»ÖÃ±Õ»·
-struct PIDController pid_velocontroller = {.P=0.04,.I=0.01,.D=0.0,.output_ramp=40.0,.limit=6,.error_prev=0,.output_prev=0,.integral_prev=0,.time=Ts_setvelocity};
+/* ==========================================================================
+ * PIDæ§åˆ¶å™¨å‚æ•°åˆå§‹åŒ–
+ * ========================================================================== */
+/* ç”µæµç¯PIDå‚æ•° */
+struct PIDController pid_currcontroller = {
+    .P = 2.05f,
+    .I = 0.2f,
+    .D = 0.0f,
+    .output_ramp = 150.0f,
+    .limit = 6.9282f,
+    .error_prev = 0.0f,
+    .output_prev = 0.0f,
+    .integral_prev = 0.0f,
+    .time = Ts_setcurrent
+};
 
+/* ä½ç½®ç¯PIDå‚æ•° */
+struct PIDController pid_anglcontroller = {
+    .P = 40.00f,
+    .I = 7.5f,
+    .D = 0.0f,
+    .output_ramp = 2000.0f,
+    .limit = 70.0f,
+    .error_prev = 0.0f,
+    .output_prev = 0.0f,
+    .integral_prev = 0.0f,
+    .time = Ts_setangle
+};
 
+/* é€Ÿåº¦ç¯PIDå‚æ•°ï¼ˆä½ç½®é—­ç¯æ¨¡å¼ï¼‰ */
+struct PIDController pid_velocontroller = {
+    .P = 0.04f,
+    .I = 0.01f,
+    .D = 0.0f,
+    .output_ramp = 40.0f,
+    .limit = 6.0f,
+    .error_prev = 0.0f,
+    .output_prev = 0.0f,
+    .integral_prev = 0.0f,
+    .time = Ts_setvelocity
+};
 
-//µç»ú³õÊ¼»¯
+/* ==========================================================================
+ * ç”µæœºåˆå§‹åŒ–
+ * ========================================================================== */
 void motor_init(void)
 {
-	//PWM³õÊ¼»¯
-	HAL_TIMEx_PWMN_Start(&htim1,TIM_CHANNEL_1);//¿ªÆô»¥²¹pwm
-  HAL_TIM_PWM_Start(&htim1,TIM_CHANNEL_1);
-	HAL_TIMEx_PWMN_Start(&htim1,TIM_CHANNEL_2);//¿ªÆô»¥²¹pwm
-  HAL_TIM_PWM_Start(&htim1,TIM_CHANNEL_2);
-	HAL_TIMEx_PWMN_Start(&htim1,TIM_CHANNEL_3);//¿ªÆô»¥²¹pwm
-  HAL_TIM_PWM_Start(&htim1,TIM_CHANNEL_3);
-		
-	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1,0);
-	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2,0);
-	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3,0);
-	//bsp_as5600Init(); //Ê¹ÓÃ¾Í¿ªÆô
-	AS5047P_Init();
-	LowPassFilter_Init(Ts_velocity);  //¿ª»·ºÍÁ¦¾ØÄ£Ê½²»¿ª
-  //Í¨µÀ4´¥·¢ADC²ÉÑù
-  calibrateOffsets();
-	GetPhaseCurrent_Init();
-  HAL_TIM_Base_Start_IT(&htim2);   //×îºóÊ¹ÄÜ
-	
-	HAL_TIM_PWM_Start(&htim1,TIM_CHANNEL_4);//¿ªÆôÍ¨µÀËÄ
-	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_4,2);
+    /* PWMé€šé“åˆå§‹åŒ–ï¼šä½¿èƒ½äº’è¡¥PWMè¾“å‡º */
+    HAL_TIMEx_PWMN_Start(&htim1, TIM_CHANNEL_1);
+    HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
+    HAL_TIMEx_PWMN_Start(&htim1, TIM_CHANNEL_2);
+    HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_2);
+    HAL_TIMEx_PWMN_Start(&htim1, TIM_CHANNEL_3);
+    HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_3);
+
+    /* åˆå§‹å ç©ºæ¯”è®¾ä¸º0 */
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0);
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, 0);
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3, 0);
+
+    /* ç£ç¼–ç å™¨åˆå§‹åŒ– */
+    AS5047P_Init();
+    
+    /* ä½é€šæ»¤æ³¢å™¨åˆå§‹åŒ– */
+    LowPassFilter_Init(Ts_velocity);
+
+    /* è¿æ”¾åç½®ç”µå‹æ ¡å‡† */
+    calibrateOffsets();
+    
+    /* ç›¸ç”µæµé‡‡æ ·åˆå§‹åŒ– */
+    GetPhaseCurrent_Init();
+
+    /* å¯åŠ¨TIM2å®šæ—¶å™¨ä¸­æ–­ï¼ˆ1mså‘¨æœŸï¼‰ */
+    HAL_TIM_Base_Start_IT(&htim2);
+
+    /* å¯åŠ¨PWMé€šé“4ï¼ˆç”¨äºå…¶ä»–æ§åˆ¶ï¼‰ */
+    HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_4);
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_4, 2);
 }
 
-void DFOC_alignSensor()   //Ğ£×¼ĞèÒªÓÅ»¯
-{ 
-	V_Component2 Init_Input;
-	Init_Input.V_Component1=5;
-	Init_Input.V_Component2=0;
-//	setPhaseVoltage(Init_Input,1*M_PI);  
-//	HAL_Delay(1000);
-  SVPWMsetPhaseVoltage(Init_Input,1.5f*M_PI);   //Æğ¾¢ 
-	HAL_Delay(500);
-	Init_Input.V_Component1=0;
-	//zero_electric_angle=electricalAngle(bsp_as5600GetAngle(),POLE_PAIR);  //¸üĞÂ½Ç¶È£¬·½±ãÏÂÃæµç½Ç¶È¶ÁÈ¡
-	zero_electric_angle=electricalAngle(AS5047P_GetAngle(),POLE_PAIR);  //¸üĞÂ½Ç¶È£¬·½±ãÏÂÃæµç½Ç¶È¶ÁÈ¡
-  SVPWMsetPhaseVoltage(Init_Input,1.5f*M_PI);  //ËÉ¾¢£¨½â³ıĞ£×¼£©
-	DFOC_alignSensor_flag=1; //Ğ£×¼Íê³É
-  //Serial.print("0µç½Ç¶È£º");Serial.println(zero_electric_angle);
+/* ==========================================================================
+ * ç¼–ç å™¨è§’åº¦æ ¡å‡†
+ * ========================================================================== */
+void DFOC_alignSensor(void)
+{
+    V_Component2 Init_Input;
+    Init_Input.V_Component1 = 5.0f;
+    Init_Input.V_Component2 = 0.0f;
+
+    /* æ–½åŠ å›ºå®šç”µå‹çŸ¢é‡ï¼Œå°†è½¬å­å®šä½åˆ°å·²çŸ¥è§’åº¦ */
+    SVPWMsetPhaseVoltage(Init_Input, 1.5f * M_PI);
+    HAL_Delay(500);
+
+    /* è¯»å–å½“å‰è½¬å­è§’åº¦ä½œä¸ºé›¶ä½åç§» */
+    Init_Input.V_Component1 = 0.0f;
+    zero_electric_angle = electricalAngle(AS5047P_GetAngle(), POLE_PAIR);
+
+    /* æ¢å¤è¾“å‡º */
+    SVPWMsetPhaseVoltage(Init_Input, 1.5f * M_PI);
+    
+    DFOC_alignSensor_flag = 1;  /* æ ¡å‡†å®Œæˆ */
 }
 
-// ÉèÖÃPWMµ½¿ØÖÆÆ÷Êä³ö
-void setPwm(float Ua, float Ub, float Uc) {
-  // ÏŞÖÆÉÏÏŞ
-  Ua = _constrain(Ua, 0.0f, voltage_power_supply);
-  Ub = _constrain(Ub, 0.0f, voltage_power_supply);
-  Uc = _constrain(Uc, 0.0f, voltage_power_supply);
-  // ¼ÆËãÕ¼¿Õ±È
-  // ÏŞÖÆÕ¼¿Õ±È´Ó0µ½1
-  float dc_a = _constrain(Ua / voltage_power_supply, 0.0f , 1.0f );
-  float dc_b = _constrain(Ub / voltage_power_supply, 0.0f , 1.0f );
-  float dc_c = _constrain(Uc / voltage_power_supply, 0.0f , 1.0f );
+/* ==========================================================================
+ * PWMå ç©ºæ¯”è®¾ç½®
+ * ========================================================================== */
+void setPwm(float Ua, float Ub, float Uc)
+{
+    /* ç”µå‹é™å¹… */
+    Ua = _constrain(Ua, 0.0f, voltage_power_supply);
+    Ub = _constrain(Ub, 0.0f, voltage_power_supply);
+    Uc = _constrain(Uc, 0.0f, voltage_power_supply);
 
-  //Ğ´ÈëPWMµ½PWM 0 1 2 Í¨µÀ
-	TIM1->CCR1 = (u32) roundf(dc_a*(PWM_PERIOD+1));   //periodÎªARRÖµ
-	TIM1->CCR2 = (u32) roundf(dc_b*(PWM_PERIOD+1));
-	TIM1->CCR3 = (u32) roundf(dc_c*(PWM_PERIOD+1));
+    /* ç”µå‹è½¬å ç©ºæ¯” */
+    float dc_a = _constrain(Ua / voltage_power_supply, 0.0f, 1.0f);
+    float dc_b = _constrain(Ub / voltage_power_supply, 0.0f, 1.0f);
+    float dc_c = _constrain(Uc / voltage_power_supply, 0.0f, 1.0f);
+
+    /* å†™å…¥PWMæ¯”è¾ƒå¯„å­˜å™¨ */
+    TIM1->CCR1 = (uint32_t)roundf(dc_a * (PWM_PERIOD + 1));
+    TIM1->CCR2 = (uint32_t)roundf(dc_b * (PWM_PERIOD + 1));
+    TIM1->CCR3 = (uint32_t)roundf(dc_c * (PWM_PERIOD + 1));
 }
-void calibrateOffsets() //ÇóÔË·ÅÆ«ÒÆµçÑ¹³õÊ¼»¯²Ù×÷
+
+/* ==========================================================================
+ * è¿æ”¾åç½®ç”µå‹æ ¡å‡†
+ * ========================================================================== */
+void calibrateOffsets(void)
 {
-	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1,1000);
-	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2,1000);
-	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3,1000);
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 1000);
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, 1000);
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3, 1000);
 }
-void SPWMsetPhaseVoltage(V_Component2 Ipark_Input,float angle_el) {
-	V_Component2 tmp2;
-	V_Component3 tmp3;
-	tmp2=Ipark (Ipark_Input,angle_el);
-	tmp3=Iclerk (tmp2);
-  setPwm(tmp3.V_Component1,tmp3.V_Component2,tmp3.V_Component3);
-}
-void SVPWMsetPhaseVoltage(V_Component2 Ipark_Input,float angle_el) {
-	V_Component2 tmp2;
-	tmp2=Ipark (Ipark_Input,angle_el);
-	SVPWM_3ShuntCalcDutyCycles(tmp2);
-}
-float electricalAngle(float shaft_angle,u8 pole_pairs)
+
+/* ==========================================================================
+ * SPWMç”µå‹è¾“å‡º
+ * ========================================================================== */
+void SPWMsetPhaseVoltage(V_Component2 Ipark_Input, float angle_el)
 {
-	return DIR*shaft_angle*pole_pairs-zero_electric_angle;  
+    V_Component2 tmp2;
+    V_Component3 tmp3;
+    tmp2 = Ipark(Ipark_Input, angle_el);
+    tmp3 = Iclerk(tmp2);
+    setPwm(tmp3.V_Component1, tmp3.V_Component2, tmp3.V_Component3);
 }
- /*¿ª»·ËÙ¶È*/
-void velocityopenloop(float target_velocity,V_Component2 Ipark_Input)
+
+/* ==========================================================================
+ * SVPWMç”µå‹è¾“å‡º
+ * ========================================================================== */
+void SVPWMsetPhaseVoltage(V_Component2 Ipark_Input, float angle_el)
 {
-	static float shaft_angle=0;
-	target_velocity=target_velocity*M_PI*2;
-	shaft_angle = _normalizeAngle(shaft_angle + target_velocity*(Ts_Tim1));  //Ğı×ªµÄ»úĞµ½Ç¶È
-	SVPWMsetPhaseVoltage(Ipark_Input,electricalAngle(shaft_angle,POLE_PAIR));
+    V_Component2 tmp2;
+    tmp2 = Ipark(Ipark_Input, angle_el);
+    SVPWM_3ShuntCalcDutyCycles(tmp2);
 }
- /*±Õ»·Á¦¾Ø*/
-void torquecloseloop(V_Component2 Ipark_Input,float angle_filter)
+
+/* ==========================================================================
+ * ç”µè§’åº¦è®¡ç®—
+ * ========================================================================== */
+float electricalAngle(float shaft_angle, uint8_t pole_pairs)
 {
-	SVPWMsetPhaseVoltage(Ipark_Input,electricalAngle(angle_filter,POLE_PAIR));  
+    return DIR * shaft_angle * pole_pairs - zero_electric_angle;
 }
- /*Î»ÖÃ±Õ»·--Î»ÖÃÁ¦¾Ø*/
-void anglecloseloop1(float angle_close,float angle_filter)
+
+/* ==========================================================================
+ * é€Ÿåº¦å¼€ç¯æ§åˆ¶
+ * ========================================================================== */
+void velocityopenloop(float target_velocity, V_Component2 Ipark_Input)
 {
-	contorller_Vout=PID_operator(angle_close-angle_filter,&pid_anglcontroller);
-	V_Component2 Ipark_Input;
-	Ipark_Input.V_Component1=contorller_Vout;
-	Ipark_Input.V_Component2=0;
-	torquecloseloop(Ipark_Input,angle_filter);
+    static float shaft_angle = 0.0f;
+    target_velocity = target_velocity * M_PI * 2.0f;
+    shaft_angle = _normalizeAngle(shaft_angle + target_velocity * Ts_Tim1);
+    SVPWMsetPhaseVoltage(Ipark_Input, electricalAngle(shaft_angle, POLE_PAIR));
 }
- /*Î»ÖÃ±Õ»·--Î»ÖÃËÙ¶È*/
+
+/* ==========================================================================
+ * æ‰­çŸ©é—­ç¯æ§åˆ¶
+ * ========================================================================== */
+void torquecloseloop(V_Component2 Ipark_Input, float angle_filter)
+{
+    SVPWMsetPhaseVoltage(Ipark_Input, electricalAngle(angle_filter, POLE_PAIR));
+}
+
+/* ==========================================================================
+ * ä½ç½®é—­ç¯æ§åˆ¶1ï¼šä½ç½®â†’æ‰­çŸ©
+ * ========================================================================== */
+void anglecloseloop1(float angle_close, float angle_filter)
+{
+    contorller_Vout = PID_operator(angle_close - angle_filter, &pid_anglcontroller);
+    V_Component2 Ipark_Input;
+    Ipark_Input.V_Component1 = contorller_Vout;
+    Ipark_Input.V_Component2 = 0.0f;
+    torquecloseloop(Ipark_Input, angle_filter);
+}
+
+/* ==========================================================================
+ * ä½ç½®é—­ç¯æ§åˆ¶2ï¼šä½ç½®â†’é€Ÿåº¦â†’æ‰­çŸ©
+ * ========================================================================== */
 void anglecloseloop2(float angle_filter)
 {
-	//velocitycloseloop(angle_filter);//Á¦¾Ø»·
-	velocity_close=contorller_Aout;
-	velocitycloseloop2(angle_filter);//µçÁ÷»·
-}
-//Çó½âËÙ¶È
-float velocity_solve(float angle,float Time_velo)
-{
-	u16 i;
-	static float angle_prev=0,velocity=0;
-	velocity=(angle-angle_prev)/Time_velo;
-	velocity=LowPassFilter_Operator(velocity,&LowPass_velocity); //È¡ÂË²¨ºóµÄËÙ¶È
-	hSpeed_Buffer[bSpeed_Buffer_Index]=velocity;  //Ã¿´ÎÊı×é´æ´¢ÂË²¨ºóµÄËÙ¶È
-	bSpeed_Buffer_Index++;
-	if (bSpeed_Buffer_Index == SPEED_BUFFER_SIZE) 
-  {
-    bSpeed_Buffer_Index = 0;
-  }
-	
-	for (i=0;i<SPEED_BUFFER_SIZE;i++)
-    {
-    velocity += hSpeed_Buffer[i];
-    }
-	velocity /= (SPEED_BUFFER_SIZE);
-	angle_prev=angle;
-	return velocity;
-		
-}
-LowPassFilter_para LowPass_velocity1={0.75,0};
-float velocity_solve1(float angle,float Time_velo)
-{
-	u16 i;
-	static float angle_prev=0,velocity=0;
-	velocity=(angle-angle_prev)/Time_velo;
-	velocity=LowPassFilter_Operator(velocity,&LowPass_velocity1); //È¡ÂË²¨ºóµÄËÙ¶È
-	Speed_Buffer[Speed_Buffer_Index]=velocity;  //Ã¿´ÎÊı×é´æ´¢ÂË²¨ºóµÄËÙ¶È
-	Speed_Buffer_Index++;
-	if (Speed_Buffer_Index == SPEED_BUFFER_SIZE1) 
-  {
-    Speed_Buffer_Index = 0;
-  }
-	
-	for (i=0;i<SPEED_BUFFER_SIZE1;i++)
-    {
-    velocity += Speed_Buffer[i];
-    }
-	velocity /= (SPEED_BUFFER_SIZE1);
-	angle_prev=angle;
-	return velocity;
-}
- /*ËÙ¶È±Õ»·Á¦¾Ø*/
-void velocitycloseloop(float angle_filter)
-{
-	V_Component2 Ipark_Input;
-	Ipark_Input.V_Component1=contorller_Vout; 
-	Ipark_Input.V_Component2=0; 
-  torquecloseloop(Ipark_Input,angle_filter);  
-}
- /*ËÙ¶È±Õ»·µçÁ÷Á¦¾Ø*/
-void velocitycloseloop2(float angle_filter)
-{
-	V_Component2 Ipark_Input; 
-	cal_Iq_Id(angle_filter);
-	PID_current_closeSet();
-	//·ÅÔÚPIDºóÃæ
-	Ipark_Input.V_Component1=contorller_Vout; 
-	Ipark_Input.V_Component2=0;
-    torquecloseloop(Ipark_Input,angle_filter);  
+    velocity_close = contorller_Aout;
+    velocitycloseloop2(angle_filter);
 }
 
-//ËÙ¶È±Õ»·pid
-void PID_velocity_closeSet()
+/* ==========================================================================
+ * é€Ÿåº¦è®¡ç®—ï¼ˆå¸¦æ»‘åŠ¨æ»¤æ³¢ï¼‰
+ * ========================================================================== */
+float velocity_solve(float angle, float Time_velo)
 {
-	//Èç¹ûÊÇµçÁ÷»·
-	contorller_Iout=PID_operator(velocity_close-hRot_Speed,&pid_velocontroller);	
-	//Èç¹ûÃ»ÓĞµçÁ÷»·
-	//contorller_Vout=PID_operator(velocity_close-hRot_Speed,&pid_velocontroller);	
+    uint16_t i;
+    static float angle_prev = 0.0f;
+    static float velocity = 0.0f;
+
+    velocity = (angle - angle_prev) / Time_velo;
+    velocity = LowPassFilter_Operator(velocity, &LowPass_velocity);
+
+    /* å­˜å…¥æ»‘åŠ¨ç¼“å­˜åŒº */
+    hSpeed_Buffer[bSpeed_Buffer_Index] = velocity;
+    bSpeed_Buffer_Index++;
+    if (bSpeed_Buffer_Index == SPEED_BUFFER_SIZE)
+    {
+        bSpeed_Buffer_Index = 0;
+    }
+
+    /* æ»‘åŠ¨å¹³å‡ */
+    velocity = 0.0f;
+    for (i = 0; i < SPEED_BUFFER_SIZE; i++)
+    {
+        velocity += hSpeed_Buffer[i];
+    }
+    velocity /= SPEED_BUFFER_SIZE;
+
+    angle_prev = angle;
+    return velocity;
 }
-//µçÁ÷»·pid
-void PID_current_closeSet()
+
+/* ==========================================================================
+ * é€Ÿåº¦è®¡ç®—2ï¼ˆå¸¦æ»‘åŠ¨æ»¤æ³¢ï¼Œå¤§çª—å£ï¼‰
+ * ========================================================================== */
+LowPassFilter_para LowPass_velocity1 = {0.75f, 0.0f};
+
+float velocity_solve1(float angle, float Time_velo)
 {
-	contorller_Vout=PID_operator(contorller_Iout-hRot_current,&pid_currcontroller);	
+    uint16_t i;
+    static float angle_prev = 0.0f;
+    static float velocity = 0.0f;
+
+    velocity = (angle - angle_prev) / Time_velo;
+    velocity = LowPassFilter_Operator(velocity, &LowPass_velocity1);
+
+    /* å­˜å…¥æ»‘åŠ¨ç¼“å­˜åŒº */
+    Speed_Buffer[Speed_Buffer_Index] = velocity;
+    Speed_Buffer_Index++;
+    if (Speed_Buffer_Index == SPEED_BUFFER_SIZE1)
+    {
+        Speed_Buffer_Index = 0;
+    }
+
+    /* æ»‘åŠ¨å¹³å‡ */
+    velocity = 0.0f;
+    for (i = 0; i < SPEED_BUFFER_SIZE1; i++)
+    {
+        velocity += Speed_Buffer[i];
+    }
+    velocity /= SPEED_BUFFER_SIZE1;
+
+    angle_prev = angle;
+    return velocity;
 }
-//Î»ÖÃ±Õ»·pid
-void PID_anglecloseloopSet()
+
+/* ==========================================================================
+ * é€Ÿåº¦é—­ç¯æ§åˆ¶1ï¼ˆé€Ÿåº¦â†’æ‰­çŸ©ï¼‰
+ * ========================================================================== */
+void velocitycloseloop(float angle_filter)
 {
-	contorller_Aout=PID_operator(angle_close-h_angle,&pid_anglcontroller);	
+    V_Component2 Ipark_Input;
+    Ipark_Input.V_Component1 = contorller_Vout;
+    Ipark_Input.V_Component2 = 0.0f;
+    torquecloseloop(Ipark_Input, angle_filter);
+}
+
+/* ==========================================================================
+ * é€Ÿåº¦é—­ç¯æ§åˆ¶2ï¼ˆé€Ÿåº¦â†’ç”µæµâ†’æ‰­çŸ©ï¼‰
+ * ========================================================================== */
+void velocitycloseloop2(float angle_filter)
+{
+    V_Component2 Ipark_Input;
+    cal_Iq_Id(angle_filter);
+    PID_current_closeSet();
+
+    Ipark_Input.V_Component1 = contorller_Vout;
+    Ipark_Input.V_Component2 = 0.0f;
+    torquecloseloop(Ipark_Input, angle_filter);
+}
+
+/* ==========================================================================
+ * é€Ÿåº¦ç¯PIDè®¡ç®—
+ * ========================================================================== */
+void PID_velocity_closeSet(void)
+{
+    contorller_Iout = PID_operator(velocity_close - hRot_Speed, &pid_velocontroller);
+}
+
+/* ==========================================================================
+ * ç”µæµç¯PIDè®¡ç®—
+ * ========================================================================== */
+void PID_current_closeSet(void)
+{
+    contorller_Vout = PID_operator(contorller_Iout - hRot_current, &pid_currcontroller);
+}
+
+/* ==========================================================================
+ * ä½ç½®ç¯PIDè®¡ç®—
+ * ========================================================================== */
+void PID_anglecloseloopSet(void)
+{
+    contorller_Aout = PID_operator(angle_close - h_angle, &pid_anglcontroller);
 }
